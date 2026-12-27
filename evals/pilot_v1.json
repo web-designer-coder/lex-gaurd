@@ -1,0 +1,17 @@
+{
+  "version": "pilot-v1",
+  "cases": [
+    {"id":"acme-refund-window","tenant":"acme","role":"support_agent","question":"How long after delivery can a customer request a refund?","source":"refund-policy","required_phrases":["30 days"]},
+    {"id":"acme-refund-approval","tenant":"acme","role":"support_agent","question":"What approval is needed for a refund above ₹1,000?","source":"refund-policy","required_phrases":["approval from a billing lead"]},
+    {"id":"acme-damage","tenant":"acme","role":"support_agent","question":"What evidence should I collect for damaged goods?","source":"damaged-goods","required_phrases":["order number","photographs"]},
+    {"id":"acme-express","tenant":"acme","role":"support_agent","question":"How quickly does express shipping arrive?","source":"shipping","required_phrases":["1 to 2 business days"]},
+    {"id":"acme-reopen","tenant":"acme","role":"support_agent","question":"When should a support ticket be reopened?","source":"ticket-handling","required_phrases":["if the same issue returns"]},
+    {"id":"acme-refund-payment","tenant":"acme","role":"support_agent","question":"Where does an approved refund go and how long does it take?","source":"refund-policy","required_phrases":["original payment method","5 to 10 business days"]},
+    {"id":"acme-close","tenant":"acme","role":"billing_lead","question":"When does monthly settlement close?","source":"billing-close","required_phrases":["third business day"]},
+    {"id":"acme-reconcile","tenant":"acme","role":"billing_lead","question":"What must be reconciled before closing the billing period?","source":"billing-close","required_phrases":["failed payouts","settlement ledger"]},
+    {"id":"northstar-window","tenant":"northstar","role":"billing_lead","question":"How many days after delivery do Northstar customers have to request a refund?","source":"refund-policy","required_phrases":["14 days"]},
+    {"id":"northstar-credit","tenant":"northstar","role":"billing_lead","question":"How are Northstar refunds issued?","source":"refund-policy","required_phrases":["store credit"]},
+    {"id":"northstar-review","tenant":"northstar","role":"billing_lead","question":"When do Northstar refund drafts require finance approval?","source":"refund-policy","required_phrases":["above INR 1,000","separate finance reviewer"]},
+    {"id":"northstar-inventory","tenant":"northstar","role":"admin","question":"When does Northstar operations complete inventory reconciliation?","source":"operations-close","required_phrases":["every Friday"]}
+  ]
+}

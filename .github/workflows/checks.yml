@@ -1,0 +1,91 @@
+name: Platform and retrieval checks
+on: [push, pull_request]
+jobs:
+  functional-evals:
+    name: Functional evaluation gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - run: uv run python -m app.evals.run --report eval-reports/functional.json
+      - name: Optional hosted grounding judge
+        if: ${{ vars.ENABLE_EVAL_JUDGE == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        env:
+          EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}
+          EVAL_JUDGE_API_KEY: ${{ secrets.EVAL_JUDGE_API_KEY }}
+        run: uv run python -m app.evals.run --judge --report eval-reports/judged.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: functional-evaluation-reports
+          path: eval-reports/*.json
+          if-no-files-found: warn
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: policyguard
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: policyguard
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U policyguard -d policyguard"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://policyguard:ci-only-password@localhost:5432/policyguard
+      TEST_POSTGRES_URL: postgresql+asyncpg://policyguard:ci-only-password@localhost:5432/policyguard
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-only-secret-at-least-thirty-two-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run alembic upgrade head
+      - run: uv run pytest -q
+      - run: uv run python scripts/bootstrap.py
+      - run: uv run python -m app.seed
+      - run: uv run python -m app.knowledge.seed
+      - run: uv run python -m app.knowledge.evaluate
+      - name: Live workspace pilot scorecard
+        env:
+          PUBLIC_ORIGINS: http://localhost:8000
+          ANSWER_MODE: extractive
+        run: |
+          mkdir -p .local
+          uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log > .local/pilot-api.log 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 30 --retry-connrefused --retry-delay 2 http://localhost:8000/health/ready > /dev/null
+          uv run python -m app.pilot.scorecard --base http://localhost:8000 --max-p95-ms 60000 --report eval-reports/pilot.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-pilot-scorecard
+          path: eval-reports/pilot.json
+          if-no-files-found: warn
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend

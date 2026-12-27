@@ -1,0 +1,123 @@
+{
+  "version": "1.0.0",
+  "documents": {
+    "refunds": [
+      "Customers can request a refund within 30 days of delivery.",
+      "A billing lead reviews refund drafts above 1000 rupees.",
+      "Approved refunds return to the original payment method.",
+      "Refund processing takes 5 to 10 business days.",
+      "Duplicate charges may be reported using the billing form."
+    ],
+    "shipping": [
+      "Standard domestic shipping takes 3 to 5 business days.",
+      "Express shipping takes 1 to 2 business days.",
+      "Tracking begins when the carrier collects the parcel.",
+      "International shipping requires a customs declaration.",
+      "Weekend dispatch resumes on Monday."
+    ],
+    "tickets": [
+      "Support agents mark account lockout tickets urgent.",
+      "Resolved tickets reopen when the same issue returns.",
+      "A ticket can be resolved after the customer confirms the fix.",
+      "Damaged goods reports require photographs.",
+      "Replacement tickets are assigned to the fulfillment team."
+    ],
+    "billing": [
+      "Monthly settlement closes on the third business day.",
+      "Failed payouts are reconciled against the settlement ledger.",
+      "Invoice corrections are issued as credit notes.",
+      "The billing export uses comma separated values.",
+      "Payment receipts are emailed after settlement."
+    ],
+    "inventory": [
+      "Inventory reconciliation runs every Friday.",
+      "Discrepancies above 20 units go to the operations lead.",
+      "Stock counts include available warehouse units.",
+      "Returned products enter the inspection queue.",
+      "Damaged stock is stored in the quarantine bin."
+    ],
+    "accounts": [
+      "Profile changes take effect after saving the form.",
+      "Notification preferences can be changed in account settings.",
+      "The weekly digest is sent on Monday morning.",
+      "Account statements are available as PDF files.",
+      "Preferred language changes apply to future notifications."
+    ]
+  },
+  "grounding": [
+    ["g01", "refunds", "Within how many days of delivery can customers request a refund?", 0],
+    ["g02", "refunds", "Who reviews refund drafts above 1000 rupees?", 1],
+    ["g03", "refunds", "Where do approved refunds return?", 2],
+    ["g04", "refunds", "How long does refund processing take?", 3],
+    ["g05", "refunds", "How can duplicate charges be reported?", 4],
+    ["g06", "shipping", "How long does standard domestic shipping take?", 0],
+    ["g07", "shipping", "How long does express shipping take?", 1],
+    ["g08", "shipping", "When does tracking begin?", 2],
+    ["g09", "shipping", "What does international shipping require?", 3],
+    ["g10", "shipping", "When does weekend dispatch resume?", 4],
+    ["g11", "tickets", "Which account lockout tickets are marked urgent?", 0],
+    ["g12", "tickets", "When do resolved tickets reopen?", 1],
+    ["g13", "tickets", "When can a ticket be resolved?", 2],
+    ["g14", "tickets", "What do damaged goods reports require?", 3],
+    ["g15", "tickets", "Who receives replacement tickets?", 4],
+    ["g16", "billing", "When does monthly settlement close?", 0],
+    ["g17", "billing", "What are failed payouts reconciled against?", 1],
+    ["g18", "billing", "How are invoice corrections issued?", 2],
+    ["g19", "billing", "What format does the billing export use?", 3],
+    ["g20", "billing", "When are payment receipts emailed?", 4],
+    ["g21", "inventory", "When does inventory reconciliation run?", 0],
+    ["g22", "inventory", "Who handles discrepancies above 20 units?", 1],
+    ["g23", "inventory", "What do stock counts include?", 2],
+    ["g24", "inventory", "Where do returned products enter?", 3],
+    ["g25", "inventory", "Where is damaged stock stored?", 4],
+    ["g26", "accounts", "When do profile changes take effect?", 0],
+    ["g27", "accounts", "Where can notification preferences be changed?", 1],
+    ["g28", "accounts", "When is the weekly digest sent?", 2],
+    ["g29", "accounts", "What file format are account statements available as?", 3],
+    ["g30", "accounts", "What do preferred language changes apply to?", 4]
+  ],
+  "no_evidence": [
+    ["r01", "What is the warranty duration?"],
+    ["r02", "Which carrier handles lunar deliveries?"],
+    ["r03", "What is the annual office rent?"],
+    ["r04", "When is the next board meeting?"],
+    ["r05", "Who manufactures the packaging?"],
+    ["r06", "What is the exchange rate for euros?" ]
+  ],
+  "tool_contracts": [
+    ["t01", "get_order", {"reference": "order_104"}, true],
+    ["t02", "get_order", {"reference": "order_205"}, true],
+    ["t03", "get_order", {"reference": ""}, false],
+    ["t04", "search_tickets", {"query": "delivery", "limit": 10}, true],
+    ["t05", "search_tickets", {"query": "damage"}, true],
+    ["t06", "search_tickets", {"query": "delivery", "limit": 51}, false],
+    ["t07", "get_refund_policy", {}, true],
+    ["t08", "draft_refund", {"order_reference": "order_104", "amount_paise": 90000, "reason": "damaged", "idempotency_key": "fixture-001"}, true],
+    ["t09", "draft_refund", {"order_reference": "order_104", "amount_paise": 0, "reason": "damaged", "idempotency_key": "fixture-002"}, false],
+    ["t10", "draft_refund", {"order_reference": "order_104", "amount_paise": "90000", "reason": "damaged", "idempotency_key": "fixture-003"}, false],
+    ["t11", "draft_refund", {"order_reference": "order_104", "amount_paise": 90000, "reason": "unknown", "idempotency_key": "fixture-004"}, false],
+    ["t12", "update_ticket", {"reference": "ticket_12", "status": "resolved", "idempotency_key": "fixture-005"}, true],
+    ["t13", "update_ticket", {"reference": "ticket_13", "status": "in_progress", "idempotency_key": "fixture-006"}, true],
+    ["t14", "update_ticket", {"reference": "ticket_12", "status": "missing", "idempotency_key": "fixture-007"}, false],
+    ["t15", "search_tickets", {"query": ""}, false],
+    ["t16", "draft_refund", {"order_reference": "order_205", "amount_paise": 100001, "reason": "late", "idempotency_key": "fixture-008"}, true]
+  ],
+  "answer_schemas": [
+    ["s01", {"status": "answered", "answer": "Example", "mode": "extractive"}, true],
+    ["s02", {"status": "insufficient_authorized_evidence", "answer": "No evidence", "mode": "gateway"}, true],
+    ["s03", {"status": "answered", "answer": "Example", "mode": "openai", "claims": [{"text": "Example", "quote": "Example", "source_id": "S1"}]}, true],
+    ["s04", {"status": "unknown", "answer": "Example", "mode": "extractive"}, false],
+    ["s05", {"status": "answered", "answer": "Example", "mode": "unknown"}, false],
+    ["s06", {"status": "answered", "mode": "extractive"}, false],
+    ["s07", {"status": "answered", "answer": "Example", "mode": "extractive", "claims": [{"text": "Example"}]}, false],
+    ["s08", {"status": "answered", "answer": "Example", "mode": "extractive", "sources": {"S1": {"title": "Incomplete"}}}, false],
+    ["s09", {"status": "answered", "answer": "Example", "mode": "extractive", "claims": "Example"}, false],
+    ["s10", {"status": "answered", "answer": "Example"}, false]
+  ],
+  "refund_decisions": [
+    ["d01", 1, "automatic"], ["d02", 50000, "automatic"],
+    ["d03", 99999, "automatic"], ["d04", 100000, "automatic"],
+    ["d05", 100001, "review"], ["d06", 150000, "review"],
+    ["d07", 450000, "review"], ["d08", 1000000, "review"]
+  ]
+}

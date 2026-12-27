@@ -1,0 +1,32 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test } from '@playwright/test'
+
+test('a new company can register, invite a member, and sign in again', async ({ page, baseURL }) => {
+  if (baseURL !== 'http://localhost:15173') throw new Error('Use the isolated QA environment')
+  const code = 'qa-' + randomUUID()
+  const password = randomUUID()
+  const email = 'founder@example.test'
+  await page.goto('/login')
+  await page.getByRole('link', { name: 'Create a workspace' }).click()
+  await page.getByLabel('Company name').fill('QA Company')
+  await page.getByLabel('Workspace code').fill(code)
+  await page.getByLabel('Your name').fill('QA Founder')
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Create workspace' }).click()
+  await expect(page.getByRole('heading', { name: 'QA Company' })).toBeVisible()
+  await page.getByRole('link', { name: 'Administration' }).click()
+  await page.getByText('Invite a member', { exact: true }).click()
+  const invitation = page.locator('details').filter({ hasText: 'Invite a member' })
+  await invitation.getByLabel('Email address').fill('member@example.test')
+  await invitation.getByLabel('Support agent').check()
+  await page.getByRole('button', { name: 'Create invitation' }).click()
+  await expect(page.getByLabel('One-time invitation link')).toHaveValue(/\/join#invite=/)
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.goto('/login')
+  await page.getByLabel('Workspace code').fill(code)
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in to workspace' }).click()
+  await expect(page.getByRole('heading', { name: 'QA Company' })).toBeVisible()
+})

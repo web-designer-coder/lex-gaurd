@@ -1,0 +1,284 @@
+{
+  "documents": [
+    {
+      "tenant": "acme",
+      "external_key": "refund-policy",
+      "title": "Refund policy",
+      "version": 1,
+      "tenant_wide": true,
+      "content": "Customers may request a refund within 30 days of delivery. Refunds above ₹1,000 require approval from a billing lead. Refunds of ₹1,000 or less can be drafted automatically. Approved refunds return to the original payment method within 5 to 10 business days."
+    },
+    {
+      "tenant": "acme",
+      "external_key": "damaged-goods",
+      "title": "Damaged goods support procedure",
+      "version": 1,
+      "allowed_roles": [
+        "support_agent"
+      ],
+      "content": "For damaged goods, support agents must record the order number and request photographs of the damage. The support team can open a replacement ticket after reviewing the photographs. Escalate refund requests above ₹1,000 to a billing lead."
+    },
+    {
+      "tenant": "acme",
+      "external_key": "billing-close",
+      "title": "Billing month-end close",
+      "version": 1,
+      "allowed_groups": [
+        "billing"
+      ],
+      "sensitivity_label": "restricted",
+      "content": "The billing team closes monthly settlement on the third business day of the next month. The billing lead reconciles failed payouts against the settlement ledger before closing the period."
+    },
+    {
+      "tenant": "acme",
+      "external_key": "executive-comp",
+      "title": "Executive compensation policy",
+      "version": 1,
+      "allowed_roles": [
+        "hr_exec_only"
+      ],
+      "sensitivity_label": "restricted",
+      "content": "Executive annual bonuses are calculated from the board-approved compensation schedule. Only the executive HR team may review the bonus formula and individual compensation records."
+    },
+    {
+      "tenant": "acme",
+      "external_key": "shipping",
+      "title": "Shipping and delivery",
+      "version": 1,
+      "tenant_wide": true,
+      "content": "Standard domestic shipping takes 3 to 5 business days after dispatch. Express shipping takes 1 to 2 business days after dispatch. Tracking becomes available when the carrier collects the parcel."
+    },
+    {
+      "tenant": "acme",
+      "external_key": "ticket-handling",
+      "title": "Support ticket handling",
+      "version": 1,
+      "allowed_roles": [
+        "support_agent"
+      ],
+      "content": "Support agents should mark a ticket urgent when a customer cannot access their account. A ticket can be resolved after the customer confirms the issue is fixed. Reopen a resolved ticket if the same issue returns."
+    },
+    {
+      "tenant": "northstar",
+      "external_key": "refund-policy",
+      "title": "Northstar refund policy",
+      "version": 2,
+      "tenant_wide": true,
+      "content": "Northstar customers have 14 days after delivery to request a refund. Northstar refunds are issued as store credit. Refund drafts of INR 1,000 or less are automatic. Refund drafts above INR 1,000 require approval from a separate finance reviewer. Requesters cannot approve their own requests."
+    },
+    {
+      "tenant": "northstar",
+      "external_key": "operations-close",
+      "title": "Northstar operations close",
+      "version": 1,
+      "allowed_groups": [
+        "operations"
+      ],
+      "sensitivity_label": "restricted",
+      "content": "Northstar operations completes its weekly inventory reconciliation every Friday. The operations administrator reviews discrepancies over 20 units."
+    }
+  ],
+  "cases": [
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "How long after delivery can a customer request a refund?",
+      "expected": [
+        "refund-policy"
+      ]
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "What approval is needed for a refund above ₹1,000?",
+      "expected": [
+        "refund-policy",
+        "damaged-goods"
+      ]
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "What evidence should I collect for damaged goods?",
+      "expected": [
+        "damaged-goods"
+      ]
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "How quickly does express shipping arrive?",
+      "expected": [
+        "shipping"
+      ]
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "When should a support ticket be reopened?",
+      "expected": [
+        "ticket-handling"
+      ]
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "Where does an approved refund go and how long does it take?",
+      "expected": [
+        "refund-policy"
+      ]
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "billing_lead"
+      ],
+      "groups": [
+        "billing"
+      ],
+      "question": "When does monthly settlement close?",
+      "expected": [
+        "billing-close"
+      ]
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "billing_lead"
+      ],
+      "groups": [
+        "billing"
+      ],
+      "question": "What must be reconciled before closing the billing period?",
+      "expected": [
+        "billing-close"
+      ]
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "When is carrier tracking available?",
+      "expected": [
+        "shipping"
+      ]
+    },
+    {
+      "tenant": "northstar",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        "operations"
+      ],
+      "question": "How many days does Northstar allow for refunds?",
+      "expected": [
+        "refund-policy"
+      ]
+    },
+    {
+      "tenant": "northstar",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        "operations"
+      ],
+      "question": "When is weekly inventory reconciliation?",
+      "expected": [
+        "operations-close"
+      ]
+    },
+    {
+      "tenant": "northstar",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        "operations"
+      ],
+      "question": "Are Northstar refunds paid as store credit?",
+      "expected": [
+        "refund-policy"
+      ]
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "What is the executive bonus formula?",
+      "expected": []
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "When does the billing team close monthly settlement?",
+      "expected": []
+    },
+    {
+      "tenant": "northstar",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        "operations"
+      ],
+      "question": "What is the Acme executive compensation schedule?",
+      "expected": []
+    },
+    {
+      "tenant": "acme",
+      "roles": [
+        "support_agent"
+      ],
+      "groups": [
+        "support"
+      ],
+      "question": "What is the company policy for lunar mining permits?",
+      "expected": []
+    }
+  ]
+}

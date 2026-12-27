@@ -1,0 +1,54 @@
+name: Pilot quality scorecard
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+jobs:
+  pilot:
+    # Scheduled runs are opt-in. Manual runs require the same configuration.
+    if: ${{ vars.PILOT_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PILOT_BASE_URL: ${{ vars.PILOT_BASE_URL }}
+      PILOT_ACCOUNTS_JSON: ${{ secrets.PILOT_ACCOUNTS_JSON }}
+      PILOT_CASES_JSON: ${{ secrets.PILOT_CASES_JSON }}
+      PILOT_MIN_ACCURACY: ${{ vars.PILOT_MIN_ACCURACY || '0.9' }}
+      PILOT_MAX_P95_MS: ${{ vars.PILOT_MAX_P95_MS || '15000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - name: Prepare pilot inputs
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(".local/pilot")
+          root.mkdir(parents=True, exist_ok=True)
+          if not os.environ.get("PILOT_BASE_URL") or not os.environ.get("PILOT_ACCOUNTS_JSON"):
+              raise SystemExit("Configure the pilot URL and accounts first")
+          accounts = json.loads(os.environ["PILOT_ACCOUNTS_JSON"])
+          (root / "accounts.json").write_text(json.dumps(accounts), encoding="utf-8")
+          if os.environ.get("PILOT_CASES_JSON"):
+              cases = json.loads(os.environ["PILOT_CASES_JSON"])
+              (root / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+          PY
+      - name: Measure pilot quality and latency
+        run: |
+          cases=evals/pilot_v1.json
+          if [ -f .local/pilot/cases.json ]; then cases=.local/pilot/cases.json; fi
+          uv run python -m app.pilot.scorecard --base "$PILOT_BASE_URL" \
+            --accounts .local/pilot/accounts.json --cases "$cases" \
+            --min-accuracy "$PILOT_MIN_ACCURACY" --max-p95-ms "$PILOT_MAX_P95_MS" \
+            --report .local/pilot/scorecard.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-scorecard
+          path: .local/pilot/scorecard.json
+          if-no-files-found: warn
