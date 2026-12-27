@@ -14,18 +14,70 @@ An enterprise AI workspace for cited knowledge answers, business tools, refund a
 - Answer quality guardrails for cited quotes, duplicate claims and response length
 - Responsive, section-based workspace navigation
 
-## Technology stack
+## Technology and engineering stack
 
-| Layer | Technologies |
-| --- | --- |
-| Backend | Python 3.12, FastAPI, Pydantic |
-| Frontend | React, TypeScript, Vite, React Three Fiber |
-| Data | PostgreSQL, pgvector, Redis |
-| AI | LangGraph, LiteLLM, embeddings, reranking |
-| Integrations | FastMCP, Shopify |
-| Observability | OpenTelemetry, Langfuse |
-| Testing | Pytest, Vitest, Playwright |
-| Deployment | Docker Compose, GitHub Actions |
+### AI and RAG
+- Retrieval-Augmented Generation (RAG)
+- FastEmbed and text embeddings
+- Hybrid semantic and keyword retrieval
+- PostgreSQL full-text search and pgvector
+- Reranking, source citations and extractive answers
+
+### Agents and automation
+- LangGraph and checkpointed workflows
+- FastMCP and Model Context Protocol (MCP)
+- Typed tool calling
+- Human-in-the-loop approvals
+- Idempotency and audit records
+
+### Guardrails and evaluations
+- Response-quality guardrails and evidence validation
+- Duplicate-claim and answer-length limits
+- Insufficient-evidence refusal
+- Microsoft Presidio for PII processing
+- Versioned evaluation harness with 82 functional cases
+- Deterministic graders and model-based judging
+- Pilot quality and latency scorecards
+
+### Model gateway and observability
+- LiteLLM and OpenRouter
+- Model routing, fallback and retries
+- Redis-backed caching
+- Per-workspace budgets and cost estimates
+- OpenTelemetry and Langfuse
+- Traces, p95 latency and time to first token
+
+### Backend and data
+- Python 3.12, asyncio and Uvicorn
+- FastAPI and Pydantic
+- REST APIs and SQL
+- PostgreSQL, pgvector and Redis
+- Alembic migrations
+
+### Frontend
+- React and TypeScript
+- Vite and Tailwind CSS
+- Three.js, React Three Fiber and GLSL
+- Wave Field animation
+- Workspace, approval, evaluation and trace views
+
+### Business integrations
+- Shopify Admin API
+- Sandbox order imports and test refunds
+- Order, ticket and refund tools
+- Company onboarding and workspace management
+
+### Testing and delivery
+- pytest, Vitest and Playwright
+- GitHub Actions
+- Docker and Docker Compose
+- Git and GitHub
+
+### Planned extensions
+- Temporal
+- Qdrant
+- Terraform infrastructure modules
+- vLLM and GuideLLM
 
 ## Architecture
 
