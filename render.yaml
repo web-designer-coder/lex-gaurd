@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: lexguard
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render/Dockerfile
+    healthCheckPath: /health/ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ANSWER_MODE
+        value: extractive
+      - key: JWT_SECRET
+        generateValue: true
+      # Neon direct endpoint in postgresql+asyncpg:// format with ?ssl=verify-full.
+      - key: DATABASE_URL
+        sync: false
+      # Upstash TLS connection string beginning with rediss://.
+      - key: REDIS_URL
+        sync: false
