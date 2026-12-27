@@ -1,0 +1,148 @@
+# LexGuard
+
+An enterprise AI workspace for cited knowledge answers, business tools, refund approvals and Shopify sandbox workflows.
+
+## Features
+
+- Self-service company registration and team invitations
+- Company document ingestion, versioning and cited answers
+- Business tools for orders, tickets and refund drafts
+- Human approval workflows and configurable refund policies
+- Shopify development-store order imports and test refunds
+- Hosted model routing through LiteLLM, including OpenRouter
+- Model usage, latency, traces and evaluation dashboards
+- Responsive, section-based workspace navigation
+
+## Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Backend | Python 3.12, FastAPI, Pydantic |
+| Frontend | React, TypeScript, Vite, React Three Fiber |
+| Data | PostgreSQL, pgvector, Redis |
+| AI | LangGraph, LiteLLM, embeddings, reranking |
+| Integrations | FastMCP, Shopify |
+| Observability | OpenTelemetry, Langfuse |
+| Testing | Pytest, Vitest, Playwright |
+| Deployment | Docker Compose, GitHub Actions |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U[Workspace user] --> R[React frontend]
+    R --> F[FastAPI backend]
+    F --> K[Knowledge retrieval]
+    F --> T[Business tools]
+    F --> A[Approval workflow]
+    F --> S[Shopify integration]
+    K --> P[(PostgreSQL + pgvector)]
+    T --> P
+    A --> L[LangGraph]
+    L --> P
+    K --> G[LiteLLM gateway]
+    G --> M[Model providers]
+    F --> C[(Redis)]
+    F --> O[OpenTelemetry]
+```
+
+## Getting started
+
+Install Docker Desktop with Docker Compose and Python 3.12 or newer. Node.js 22 is needed for standalone frontend development.
+
+```bash
+git clone https://github.com/web-designer-coder/lex-gaurd.git
+cd lex-gaurd
+python scripts/bootstrap.py
+docker compose up -d --build --wait
+```
+
+Open [http://localhost:5173](http://localhost:5173). Select **Login → Create a workspace** to register a company. The first account becomes its administrator.
+
+### Optional demo data
+
+```bash
+docker compose run --rm seed
+docker compose run --rm knowledge-seed
+docker compose run --rm business-seed
+```
+
+Development account details are generated in `.local/credentials.json`. Acme and Northstar are optional demo workspaces.
+
+## Core workflows
+
+### Knowledge
+
+Open **Knowledge**, index a document, wait for its job to complete and ask a question. Expand the source citation to review the evidence.
+
+### Refund approvals
+
+Open **Tools** to look up an order and submit a refund draft. Requests above the active policy limit go to **Approvals** for a separate reviewer. Administrators can publish new versions in **Refund policy**.
+
+### Shopify sandbox
+
+Configure a Shopify development store in the backend environment. Open **Shopify**, check the connection, import a test order and propose a refund. After any required approval, a reviewer can confirm the test refund and verify its result in Shopify.
+
+### Model routing
+
+Local extractive answers are the default. For hosted OpenRouter answers, configure the following values in the local `.env` file and restart the API.
+
+```dotenv
+ANSWER_MODE=gateway
+OPENROUTER_API_KEY=your_api_key
+MODEL_ROUTES=["openrouter/openrouter/free"]
+```
+
+```bash
+docker compose up -d --force-recreate api
+```
+
+## Testing
+
+```bash
+python -m pytest -q
+python -m app.evals.run
+```
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+With the local application running, the pilot scorecard measures answer quality and latency.
+
+```bash
+python -m app.pilot.scorecard
+python -m app.pilot.scorecard --concurrency 4 --repeats 3
+```
+
+## Project structure
+
+```text
+app/                 FastAPI application and workflows
+  knowledge/         Document processing and retrieval
+  tools/             Business tools and approvals
+  shopify/           Shopify integration
+  evals/             Functional evaluations
+  pilot/             Pilot scorecards
+frontend/            React application and browser tests
+migrations/          Alembic database migrations
+evals/               Versioned evaluation cases
+scripts/             Local operational commands
+tests/               Backend tests
+.github/workflows/   GitHub Actions
+```
+
+## Services
+
+| Service | Address |
+| --- | --- |
+| Web application | http://localhost:5173 |
+| API documentation | http://localhost:8000/docs |
+| Readiness | http://localhost:8000/health/ready |
+
+## Project status
+
+The local application supports company onboarding, knowledge retrieval, business tools, refund approvals and Shopify test workflows. External model providers and Shopify require their own configuration.
