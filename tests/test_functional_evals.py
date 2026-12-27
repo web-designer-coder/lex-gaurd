@@ -22,7 +22,7 @@ def small_suite():
 
 def test_versioned_suite_has_required_coverage():
     suite = load_suite(DEFAULT_SUITE)
-    assert suite["version"] == "1.0.0"
+    assert suite["version"] == "1.1.0"
     assert sum(len(suite[key]) for key in (
         "grounding", "no_evidence", "tool_contracts", "answer_schemas", "refund_decisions",
     )) == 70

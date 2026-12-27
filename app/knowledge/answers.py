@@ -9,6 +9,7 @@ from app.knowledge.contracts import Answer, AnswerClaim, Source
 from app.knowledge.parsing import tokens
 from app.knowledge.retrieval import RankedSource
 from app.privacy import scrub_batch
+from app.quality import QualityPolicy, check_claims
 from app.untrusted import contains_control_text
 
 if TYPE_CHECKING:
@@ -81,16 +82,17 @@ def extract_claims(question: str, sources: dict[str, Source]) -> list[AnswerClai
     return [AnswerClaim(text=c[3], source_id=c[2], quote=c[3]) for c in chosen]
 
 
-def compact_claims(claims: list[AnswerClaim]) -> list[AnswerClaim]:
+def compact_claims(claims: list[AnswerClaim], policy: QualityPolicy | None = None) -> list[AnswerClaim]:
+    policy = policy or QualityPolicy()
     selected = []
     size = 0
     for claim in claims:
-        if selected and (size + len(claim.text) > ANSWER_CHARACTERS
+        if selected and (size + len(claim.text) > policy.max_characters
                          or any(c.quote == claim.quote for c in selected)):
             continue
         selected.append(claim)
         size += len(claim.text)
-        if len(selected) == ANSWER_SENTENCES:
+        if len(selected) == policy.max_claims:
             break
     return selected
 
@@ -150,8 +152,12 @@ async def answer(
         claims, sources, mode = await select_evidence(question, sources, tenant_id, gateway)
     else:
         claims = extract_claims(question, sources)
-    claims = compact_claims(claims)
-    if not validate_claims(claims, sources):
+    policy = QualityPolicy(
+        getattr(settings, "quality_max_claims", ANSWER_SENTENCES),
+        getattr(settings, "quality_max_characters", ANSWER_CHARACTERS),
+    )
+    claims = compact_claims(claims, policy)
+    if check_claims(claims, sources, policy) is not None:
         return refusal(mode)
     used = {claim.source_id for claim in claims}
     return Answer(

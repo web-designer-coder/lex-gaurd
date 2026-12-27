@@ -12,8 +12,9 @@ from pydantic import ValidationError
 
 from app.evals.judge import GroundingJudge
 from app.knowledge.answers import answer
-from app.knowledge.contracts import Answer, Source
+from app.knowledge.contracts import Answer, AnswerClaim, Source
 from app.knowledge.retrieval import RankedSource
+from app.quality import QualityPolicy, check_claims
 from app.tools.refund_graph import start_refund
 from app.tools.service import TOOLS
 
@@ -25,6 +26,9 @@ GROUPS = ("grounding", "no_evidence", "tool_contracts", "answer_schemas", "refun
 def load_suite(path: Path) -> dict:
     suite = json.loads(path.read_text(encoding="utf-8"))
     ids = [case[0] for group in GROUPS for case in suite[group]]
+    ids.extend(case[0] for case in suite.get("quality_guardrails", []))
+    if path.resolve() == DEFAULT_SUITE and not suite.get("quality_guardrails"):
+        raise ValueError("The bundled suite must include quality guardrail cases")
     if len(ids) < 50 or len(ids) != len(set(ids)) or any(not suite[g] for g in GROUPS):
         raise ValueError("The suite needs at least 50 unique cases and every category")
     return suite
@@ -66,6 +70,12 @@ async def evaluate(suite: dict, judge=None) -> dict:
 
     def add(case_id, category, passed, **details):
         results.append({"id": case_id, "category": category, "passed": bool(passed), **details})
+
+    for case_id, content, claims, limits, expected in suite.get("quality_guardrails", []):
+        source = fixture_source("quality", [content])
+        parsed = [AnswerClaim(source_id=key, text=text, quote=quote) for key, text, quote in claims]
+        reason = check_claims(parsed, {"S1": source}, QualityPolicy(**limits))
+        add(case_id, "quality_guardrails", reason == expected, reason=reason)
 
     for case_id, name, question, index in suite["grounding"]:
         sentences = suite["documents"][name]

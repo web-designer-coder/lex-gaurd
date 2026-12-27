@@ -1,5 +1,19 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "quality_guardrails": [
+    ["q01", "Returns take five days.", [["S1", "Returns take five days.", "Returns take five days."]], {}, null],
+    ["q02", "Returns take five days.", [], {}, "empty_claims"],
+    ["q03", "Returns take five days.", [["S2", "Returns take five days.", "Returns take five days."]], {}, "missing_source"],
+    ["q04", "Returns take five days.", [["S1", "Returns take ten days.", "Returns take ten days."]], {}, "unsupported_quote"],
+    ["q05", "Returns take five days.", [["S1", "Returns take ten days.", "Returns take five days."]], {}, "claim_quote_mismatch"],
+    ["q06", "Returns take five days.", [["S1", " ", " "]], {}, "unsupported_quote"],
+    ["q07", "Returns take five days.", [["S1", "Returns take five days.", "Returns take five days."], ["S1", "Returns take five days.", "Returns take five days."]], {}, "duplicate_claim"],
+    ["q08", "A. B.", [["S1", "A.", "A."], ["S1", "B.", "B."]], {"max_claims": 1}, "claim_limit"],
+    ["q09", "A. B. C.", [["S1", "A.", "A."], ["S1", "B.", "B."], ["S1", "C.", "C."]], {"max_claims": 3}, null],
+    ["q10", "Returns take five days.", [["S1", "Returns take five days.", "Returns take five days."]], {"max_characters": 10}, "character_limit"],
+    ["q11", "A. B.", [["S1", "A.", "A."], ["S1", "B.", "B."]], {"max_characters": 4}, null],
+    ["q12", "Returns take five days.", [["S1", "", ""]], {}, "unsupported_quote"]
+  ],
   "documents": {
     "refunds": [
       "Customers can request a refund within 30 days of delivery.",

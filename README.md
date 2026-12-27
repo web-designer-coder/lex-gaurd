@@ -11,6 +11,7 @@ An enterprise AI workspace for cited knowledge answers, business tools, refund a
 - Shopify development-store order imports and test refunds
 - Hosted model routing through LiteLLM, including OpenRouter
 - Model usage, latency, traces and evaluation dashboards
+- Answer quality guardrails for cited quotes, duplicate claims and response length
 - Responsive, section-based workspace navigation
 
 ## Technology stack
@@ -98,6 +99,13 @@ docker compose up -d --force-recreate api
 ```
 
 ## Testing
+
+The functional evaluation harness includes 82 cases, with 12 checks for answer quality
+guardrails. The admin **Evaluations** section runs the same suite used by CI.
+The pilot scorecard additionally measures live answer quality and latency.
+
+Set `QUALITY_MAX_CLAIMS` (1–3) and `QUALITY_MAX_CHARACTERS` (100–900) in the
+backend environment to adjust answer limits.
 
 ```bash
 python -m pytest -q

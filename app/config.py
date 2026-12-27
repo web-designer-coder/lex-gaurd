@@ -13,6 +13,8 @@ class ModelPrice(BaseModel):
 
 
 class Settings(BaseSettings):
+    quality_max_claims: int = Field(default=3, ge=1, le=3)
+    quality_max_characters: int = Field(default=900, ge=100, le=900)
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True, hide_input_in_errors=True)
 
     app_env: str = "development"
