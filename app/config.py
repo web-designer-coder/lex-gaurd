@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     inference_threads: int = 2
+    inference_low_memory: bool = False
     rerank_min_score: float = -2.0
     answer_mode: str = "extractive"
     openai_api_key: SecretStr = SecretStr("")

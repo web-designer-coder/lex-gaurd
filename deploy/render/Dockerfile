@@ -22,5 +22,5 @@ COPY --from=frontend /web/dist ./static
 RUN useradd --create-home appuser && mkdir /models && chown appuser:appuser /models
 USER appuser
 RUN python cache_models.py
-ENV HF_HUB_OFFLINE=1
+ENV HF_HUB_OFFLINE=1 INFERENCE_LOW_MEMORY=true INFERENCE_THREADS=1 MALLOC_ARENA_MAX=2
 CMD ["sh", "-ec", "export PUBLIC_ORIGINS=\"${RENDER_EXTERNAL_URL:?}\" MCP_ALLOWED_HOSTS=\"${RENDER_EXTERNAL_HOSTNAME:?}\"; alembic upgrade head; exec uvicorn render_web:create_web --factory --host 0.0.0.0 --port \"${PORT:-10000}\" --no-access-log"]
