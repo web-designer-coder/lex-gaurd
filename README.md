@@ -26,29 +26,32 @@ An enterprise AI workspace for cited knowledge answers, business tools, refund a
 
 ### AI and RAG
 - Retrieval-Augmented Generation (RAG)
-- FastEmbed and text embeddings
-- Hybrid semantic and keyword retrieval
-- PostgreSQL full-text search and pgvector
-- Reranking, source citations and extractive answers
+- FastEmbed and ONNX Runtime for local CPU inference
+- BGE Small English v1.5 embeddings and MiniLM cross-encoder reranking
+- pgvector cosine similarity, PostgreSQL full-text search and BM25
+- Reciprocal rank fusion, followed by reranking
+- Background ingestion for plain text, Markdown and PDFs, with pypdf for PDF extraction
+- Server-Sent Events for streamed answers with source citations
 
 ### Agents and automation
 - LangGraph and checkpointed workflows
-- FastMCP and Model Context Protocol (MCP)
+- FastMCP and Model Context Protocol (MCP) over Streamable HTTP
 - Typed tool calling
-- Human-in-the-loop approvals
-- Idempotency and audit records
+- Versioned refund policies with automatic drafts below or at the limit and human review above it
+- Separate requesters and reviewers, with approve, edit-and-approve and reject decisions
+- Idempotency and append-only audit records
 
 ### Guardrails and evaluations
 - Response-quality guardrails and evidence validation
 - Duplicate-claim and answer-length limits
 - Insufficient-evidence refusal
-- Microsoft Presidio for PII processing
-- Versioned evaluation harness with 82 functional cases
-- Deterministic graders and model-based judging
+- Microsoft Presidio and spaCy for PII detection and redaction
+- Versioned evaluation harness with 82 functional cases, including 12 answer-quality guardrail checks
+- Deterministic checks and an optional hosted grounding judge
 - Pilot quality and latency scorecards
 
 ### Model gateway and observability
-- LiteLLM and OpenRouter
+- LiteLLM with configurable OpenRouter, OpenAI, Anthropic and Gemini routes
 - Model routing, fallback and retries
 - Redis-backed caching
 - Per-workspace budgets and cost estimates
@@ -57,28 +60,36 @@ An enterprise AI workspace for cited knowledge answers, business tools, refund a
 
 ### Backend and data
 - Python 3.12, asyncio and Uvicorn
-- FastAPI and Pydantic
-- REST APIs and SQL
-- PostgreSQL, pgvector and Redis
+- FastAPI, Pydantic v2 and OpenAPI
+- SQLAlchemy 2, asyncpg, PostgreSQL and Redis
 - Alembic migrations
 
+### Identity and access
+- Self-service workspaces, one-time invitations and role- and group-based access
+- Workspace and document access filters applied in SQL before retrieval ranking
+- Argon2 password hashing, JWT-backed sessions and HttpOnly cookies
+- Optional OpenID Connect SSO via Authlib
+- A scoped PostgreSQL read-only role for business tool queries
+
 ### Frontend
-- React and TypeScript
+- React 19 and TypeScript
 - Vite and Tailwind CSS
 - Three.js, React Three Fiber and GLSL
-- Wave Field animation
+- Wave Field animation with a reduced-motion fallback
 - Workspace, approval, evaluation and trace views
 
 ### Business integrations
-- Shopify Admin API
-- Sandbox order imports and test refunds
+- Shopify GraphQL Admin API with app client credentials or an Admin API token
+- Sandbox order imports and idempotent test refunds
 - Order, ticket and refund tools
 - Company onboarding and workspace management
 
 ### Testing and delivery
-- pytest, Vitest and Playwright
+- pytest, pytest-asyncio, Vitest, Testing Library and Playwright
+- uv, Ruff, npm and lockfiles
 - GitHub Actions
-- Docker and Docker Compose
+- Docker Compose and Nginx locally
+- Render, Neon PostgreSQL and Upstash Redis for the public demo
 - Git and GitHub
 
 ### Planned extensions
@@ -142,7 +153,15 @@ Open **Tools** to look up an order and submit a refund draft. Requests above the
 
 ### Shopify sandbox
 
-Configure a Shopify development store in the backend environment. Open **Shopify**, check the connection, import a test order and propose a refund. After any required approval, a reviewer can confirm the test refund and verify its result in Shopify.
+- Set `SHOPIFY_SHOP_DOMAIN`, `SHOPIFY_API_VERSION` and `SHOPIFY_TENANT_SLUG` for a development store and an existing LexGuard workspace.
+- Set `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`, or use `SHOPIFY_ADMIN_ACCESS_TOKEN`. The installed app needs order permissions. See [the sample environment](.env.example).
+- In **Shopify**, check the connection, import a test order and propose a refund. After any required approval, a reviewer can send the test refund and verify its result in Shopify.
+
+### API and MCP
+
+- FastAPI's OpenAPI documentation is available at [`/docs`](https://lexguard-t902.onrender.com/docs).
+- The MCP endpoint is `/mcp/`. It uses workspace authentication and the same tool policies as the web console.
+- The tool catalog includes `get_order`, `search_tickets`, `get_refund_policy`, `draft_refund` and `update_ticket`.
 
 ### Model routing
 
@@ -158,6 +177,15 @@ MODEL_ROUTES=["openrouter/openrouter/free"]
 docker compose up -d --force-recreate api
 ```
 
+## Deployment
+
+- [`render.yaml`](render.yaml) defines the Render Docker service. [`deploy/render/Dockerfile`](deploy/render/Dockerfile) builds the React frontend and packages it with FastAPI for same-origin requests.
+- Render uses a direct Neon PostgreSQL connection with pgvector and an Upstash Redis TLS connection. Keep `DATABASE_URL`, `REDIS_URL` and `JWT_SECRET` in the hosting environment.
+- For Neon certificate verification, set `PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt` when using the packaged image with a `verify-full` connection.
+- The service runs Alembic migrations before startup, caches the retrieval models during the image build and uses smaller inference batches on the free instance.
+- `/health/live` checks the API process. `/health/ready` also checks migrated PostgreSQL and Redis.
+- Shopify, hosted model routing, SSO and external telemetry are configured separately. See [`.env.example`](.env.example) for setting names.
+
 ## Testing
 
 The functional evaluation harness includes 82 cases, with 12 checks for answer quality
@@ -168,8 +196,10 @@ Set `QUALITY_MAX_CLAIMS` (1–3) and `QUALITY_MAX_CHARACTERS` (100–900) in the
 backend environment to adjust answer limits.
 
 ```bash
-python -m pytest -q
-python -m app.evals.run
+uv sync --frozen
+uv run ruff check .
+uv run pytest -q
+uv run python -m app.evals.run
 ```
 
 ```bash
@@ -178,6 +208,10 @@ npm ci
 npm test
 npm run build
 ```
+
+- Set `TEST_POSTGRES_URL` to a migrated test database to run PostgreSQL integration tests.
+- The Playwright suite targets the isolated QA stack at `http://localhost:15173` via [`compose.qa.yml`](compose.qa.yml). It covers onboarding, document indexing, approvals, navigation and other browser workflows.
+- [GitHub Actions](https://github.com/web-designer-coder/lex-gaurd/actions) runs lint, backend tests, retrieval and functional evaluations, a pilot scorecard, frontend tests and the production frontend build.
 
 With the local application running, the pilot scorecard measures answer quality and latency.
 
@@ -199,6 +233,7 @@ frontend/            React application and browser tests
 migrations/          Alembic database migrations
 evals/               Versioned evaluation cases
 scripts/             Local operational commands
+deploy/render/       Render image, model cache and frontend serving
 tests/               Backend tests
 .github/workflows/   GitHub Actions
 ```
@@ -207,10 +242,12 @@ tests/               Backend tests
 
 | Service | Address |
 | --- | --- |
-| Web application | http://localhost:5173 |
-| API documentation | http://localhost:8000/docs |
-| Readiness | http://localhost:8000/health/ready |
+| Web application | [Local frontend](http://localhost:5173) |
+| API documentation | [Local OpenAPI](http://localhost:8000/docs) |
+| Readiness | [Local readiness](http://localhost:8000/health/ready) |
 
 ## Project status
 
-The local application supports company onboarding, knowledge retrieval, business tools, refund approvals and Shopify test workflows. External model providers and Shopify require their own configuration.
+- Verified on the public demo with synthetic data: organization setup, invitations, document permissions, PDF and text ingestion, cited Q&A, policy publishing, business tools and the approval workflow.
+- Verified against Shopify: a development-store order import, separately approved test refund and idempotent receipt replay.
+- Verified in CI: all 82 functional evaluations. Hosted model judging, SSO and sustained traffic on the free instance are outside this verification.
