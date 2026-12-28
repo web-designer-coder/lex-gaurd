@@ -98,21 +98,27 @@ def fuse(dense: list[dict], lexical: list[dict], limit: int) -> list[Source]:
     ]
 
 
-async def retrieve(
+async def retrieve_candidates(
     db: AsyncSession, user: User, question: str, inference: Inference, candidate_limit: int = 20,
-    *, telemetry=None,
-) -> list[RankedSource]:
-    vector = (await inference.embed([question], query=True))[0]
+    *, use_dense: bool = True, use_lexical: bool = True,
+) -> list[Source]:
     params = {
         "tenant": user.tenant_id,
         "model": inference.settings.embedding_model,
         "roles": user.roles,
         "groups": user.groups,
         "limit": candidate_limit,
-        "embedding": json.dumps(vector),
     }
-    dense = list((await db.execute(statement(DENSE_SQL), params)).mappings())
-    raw_terms = list(dict.fromkeys(t for t in tokens(question) if len(t) <= 64))[:24]
+    dense = []
+    if use_dense:
+        vector = (await inference.embed([question], query=True))[0]
+        dense = list((await db.execute(
+            statement(DENSE_SQL), {**params, "embedding": json.dumps(vector)},
+        )).mappings())
+    raw_terms = (
+        list(dict.fromkeys(t for t in tokens(question) if len(t) <= 64))[:24]
+        if use_lexical else []
+    )
     lexical = []
     if raw_terms:
         terms = await db.scalar(
@@ -134,7 +140,14 @@ async def retrieve(
                 )
             ).mappings()
         )
-    candidates = fuse(dense, lexical, candidate_limit)
+    return fuse(dense, lexical, candidate_limit)
+
+
+async def retrieve(
+    db: AsyncSession, user: User, question: str, inference: Inference, candidate_limit: int = 20,
+    *, telemetry=None,
+) -> list[RankedSource]:
+    candidates = await retrieve_candidates(db, user, question, inference, candidate_limit)
     with telemetry.span("knowledge.rerank") if telemetry else nullcontext():
         # Expand an ambiguous duration term while preserving the user's subject.
         # Titles give short policy questions the document context needed by the model.

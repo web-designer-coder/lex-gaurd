@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "actors": {
+    "support": {"tenant": "acme", "roles": ["support_agent"], "groups": ["support"]},
+    "billing": {"tenant": "acme", "roles": ["billing_lead"], "groups": ["billing"]},
+    "northstar": {"tenant": "northstar", "roles": ["admin"], "groups": ["operations"]}
+  },
+  "additional_documents": [
+    {"tenant": "acme", "external_key": "exchange-process", "title": "Exchange and replacement procedure", "content": "Customers can exchange an unopened item at the service desk within 21 days. For sizing exchanges, include the original product tag and choose a replacement size."},
+    {"tenant": "acme", "external_key": "international-carrier", "title": "International carrier delivery", "content": "International economy delivery takes 8 to 12 business days from dispatch. The customer receives a customs clearance message before the parcel is released."},
+    {"tenant": "acme", "external_key": "card-disputes", "title": "Credit card disputes", "content": "If a duplicate charge appears on a card statement, the billing team checks the authorization identifier. Chargeback paperwork must be submitted within 14 days of the dispute notice."},
+    {"tenant": "acme", "external_key": "support-hours", "title": "Customer support schedule", "content": "The online support desk opens at 08:00 UTC on business days. The escalation mailbox is monitored on Saturdays."},
+    {"tenant": "acme", "external_key": "invoice-timing", "title": "Invoice publication checklist", "content": "An invoice is published on the first calendar day of the month. Finance validates the invoice number and recipient details before publication."},
+    {"tenant": "acme", "external_key": "lost-parcels", "title": "Lost parcels investigation", "content": "A parcel can be marked lost if there has been no carrier scan for seven business days. The investigation team asks the carrier for a scan history."},
+    {"tenant": "northstar", "external_key": "warehouse-hours", "title": "Warehouse schedule", "content": "The Northstar warehouse receives freight from 07:00 to 15:00 local time. Weekend deliveries require a booking from the carrier."},
+    {"tenant": "northstar", "external_key": "payment-reconciliation", "title": "Payment reconciliation", "content": "Northstar finance reconciles electronic payments once each month. The finance team reviews unusual payment totals above INR 5,000."},
+    {"tenant": "northstar", "external_key": "repair-cover", "title": "Repair warranty", "content": "Northstar offers repairs for covered manufacturing defects for twelve months. Technicians need the serial number to open a repair case."},
+    {"tenant": "northstar", "external_key": "return-labels", "title": "Northstar return labels", "content": "For a courier pickup, attach the printable return label next to the shipping address. The pickup receipt should be retained until the warehouse logs the parcel."}
+  ],
+  "cases": [
+    {"id": "refund-deadline", "actor": "support", "question": "What is the last day to file a refund after receiving an order?", "document": "refund-policy", "evidence": ["within 30 days of delivery"]},
+    {"id": "refund-settlement", "actor": "support", "question": "How long does a refund take to land back on the original payment method?", "document": "refund-policy", "evidence": ["original payment method", "5 to 10 business days"]},
+    {"id": "damaged-evidence", "actor": "support", "question": "A delivery arrived damaged. What should the agent ask the buyer to photograph?", "document": "damaged-goods", "evidence": ["photographs of the damage"]},
+    {"id": "ticket-reopen", "actor": "support", "question": "What happens to a resolved ticket when the original problem returns?", "document": "ticket-handling", "evidence": ["reopen a resolved ticket", "same issue returns"]},
+    {"id": "urgent-ticket", "actor": "support", "question": "When is an account-access support ticket urgent?", "document": "ticket-handling", "evidence": ["mark a ticket urgent", "cannot access their account"]},
+    {"id": "standard-shipping", "actor": "support", "question": "What is the expected duration for standard domestic shipping?", "document": "shipping", "evidence": ["standard domestic shipping", "3 to 5 business days"]},
+    {"id": "shipping-tracking", "actor": "support", "question": "Which carrier event makes tracking available to the customer?", "document": "shipping", "evidence": ["tracking becomes available", "carrier collects the parcel"]},
+    {"id": "billing-close", "actor": "billing", "question": "On which business day does the settlement team close the month?", "document": "billing-close", "evidence": ["third business day of the next month"]},
+    {"id": "billing-payouts", "actor": "billing", "question": "Before the period is closed, which ledger is used to reconcile failed payouts?", "document": "billing-close", "evidence": ["failed payouts", "settlement ledger"]},
+    {"id": "exchange-tag", "actor": "support", "question": "Which tag should a customer include for a sizing exchange?", "document": "exchange-process", "evidence": ["original product tag"]},
+    {"id": "lost-parcel", "actor": "support", "question": "How long without a scan before we consider the parcel lost?", "document": "lost-parcels", "evidence": ["no carrier scan for seven business days"]},
+    {"id": "northstar-deadline", "actor": "northstar", "question": "What deadline does Northstar give customers to claim a refund once delivered?", "document": "refund-policy", "evidence": ["14 days after delivery"]},
+    {"id": "northstar-refund-method", "actor": "northstar", "question": "In what form does the customer receive a Northstar refund?", "document": "refund-policy", "evidence": ["issued as store credit"]},
+    {"id": "northstar-reviewer", "actor": "northstar", "question": "Who must review a Northstar refund draft exceeding INR 1,000?", "document": "refund-policy", "evidence": ["separate finance reviewer"]},
+    {"id": "northstar-inventory", "actor": "northstar", "question": "What weekday does operations finish the stock reconciliation?", "document": "operations-close", "evidence": ["weekly inventory reconciliation every friday"]},
+    {"id": "northstar-label", "actor": "northstar", "question": "Where should the printable label go for a Northstar courier return?", "document": "return-labels", "evidence": ["next to the shipping address"]},
+    {"id": "dietary-policy", "actor": "support", "question": "Which vegan meals are available in the staff cafeteria?"},
+    {"id": "shipping-insurance", "actor": "support", "question": "What is the insurance premium for domestic shipping?"},
+    {"id": "refund-exceptions", "actor": "northstar", "question": "Does Northstar extend the refund deadline during public holidays?"},
+    {"id": "warehouse-fee", "actor": "northstar", "question": "How much does Northstar charge for overnight freight storage?"}
+  ]
+}

@@ -220,6 +220,34 @@ python -m app.pilot.scorecard
 python -m app.pilot.scorecard --concurrency 4 --repeats 3
 ```
 
+## Retrieval benchmark
+
+- [Benchmark questions and corpus additions](evals/retrieval_ablation_v1.json) cover 16 answerable questions and four unsupported questions across 18 synthetic documents.
+- A cited answer counts as correct when its expected fact appears in a claim citing the labeled document. A correct refusal returns insufficient evidence for an unsupported question.
+- All four variants use the same extractive answer code. Only the production reranked variant applies the cross-encoder score cutoff. The refusal comparison therefore measures the combined reranking and cutoff behavior.
+- Timings cover retrieval and answer construction after warm-up. The local run used an AMD Ryzen 5 4600H with Docker under WSL2 and two inference threads, with 80 timing samples per variant. Timings exclude HTTP, browser work and cold starts.
+
+| Retrieval variant | Correct cited answers | Correct refusals | Expected document in top 3 | Median | p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Keyword only | 15/16 | 0/4 | 16/16 | 4.18 ms | 9.30 ms |
+| Vector only | 16/16 | 0/4 | 15/16 | 18.12 ms | 52.34 ms |
+| Hybrid | 15/16 | 0/4 | 16/16 | 21.00 ms | 65.12 ms |
+| Hybrid + reranker | 16/16 | 2/4 | 16/16 | 212.15 ms | 526.06 ms |
+
+- Reranking produced one more correct cited answer than hybrid alone and correctly refused two more unsupported questions. The p95 cost rose by about 461 ms. Two unsupported questions still received answers.
+- On answerable questions, 16 of 18 citations from the reranked variant pointed to the labeled source, compared with 15 of 22 for hybrid alone.
+- Vector-only retrieval matched the reranked variant on correct cited answers in this small corpus. Its faster p95 and weaker refusal result make it a useful baseline for a larger customer-specific evaluation.
+
+Start with a fresh Compose project after running the local bootstrap. The benchmark populates its own synthetic tenants and requires an empty, migrated local database. Pick an unused loopback port if 15458 is already in use.
+
+```bash
+DB_HOST_PORT=15458 docker compose -p lexguard-retrieval-bench up -d db
+DB_HOST_PORT=15458 docker compose -p lexguard-retrieval-bench run --rm migrate
+DB_HOST_PORT=15458 docker compose -p lexguard-retrieval-bench run --rm \
+  -e ANSWER_MODE=extractive -e APP_ENV=development \
+  migrate python -m app.knowledge.ablation --repeats 4
+```
+
 ## Project structure
 
 ```text
