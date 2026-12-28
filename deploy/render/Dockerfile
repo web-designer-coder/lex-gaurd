@@ -17,7 +17,10 @@ COPY migrations ./migrations
 COPY alembic.ini ./
 ENV MODEL_CACHE_DIR=/models
 COPY deploy/render/web.py ./render_web.py
+COPY deploy/render/cache_models.py ./cache_models.py
 COPY --from=frontend /web/dist ./static
 RUN useradd --create-home appuser && mkdir /models && chown appuser:appuser /models
 USER appuser
+RUN python cache_models.py
+ENV HF_HUB_OFFLINE=1
 CMD ["sh", "-ec", "export PUBLIC_ORIGINS=\"${RENDER_EXTERNAL_URL:?}\" MCP_ALLOWED_HOSTS=\"${RENDER_EXTERNAL_HOSTNAME:?}\"; alembic upgrade head; exec uvicorn render_web:create_web --factory --host 0.0.0.0 --port \"${PORT:-10000}\" --no-access-log"]
