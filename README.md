@@ -2,6 +2,14 @@
 
 An enterprise AI workspace for cited knowledge answers, business tools, refund approvals and Shopify sandbox workflows.
 
+## Live demo
+
+- [Open LexGuard](https://lexguard-t902.onrender.com/)
+- [Check deployment readiness](https://lexguard-t902.onrender.com/health/ready)
+- Select **Login → Create a workspace** to try organization setup, document indexing, cited Q&A and refund policy settings with sample data.
+- The demo runs on Render with Neon PostgreSQL and Upstash Redis. The first request after inactivity may take longer.
+- Knowledge answers use local extractive mode. Shopify is scoped to the configured development-store workspace. Hosted model routing and SSO require additional configuration.
+
 ## Features
 
 - Self-service company registration and team invitations
