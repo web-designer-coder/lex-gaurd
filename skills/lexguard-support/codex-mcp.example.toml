@@ -1,0 +1,17 @@
+# Reference configuration for Codex CLI 0.148.0.
+# Replace both URLs for your deployment before use.
+# The launcher supplies LEXGUARD_SESSION_COOKIE only for the Codex process.
+# Do not put a password or session value in this file.
+[mcp_servers.lexguard]
+url = "http://localhost:8000/mcp/"
+enabled = true
+required = true
+
+[mcp_servers.lexguard.http_headers]
+Origin = "http://localhost:5173"
+
+[mcp_servers.lexguard.env_http_headers]
+Cookie = "LEXGUARD_SESSION_COOKIE"
+
+[shell_environment_policy]
+exclude = ["LEXGUARD_SESSION_COOKIE"]

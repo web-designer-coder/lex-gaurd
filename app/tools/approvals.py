@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 
 from app.db import User
+from app.tools.approval_access import REVIEWERS
 from app.tools.approval_models import ApprovalTask
 from app.tools.contracts import DraftRefund
 from app.tools.models import AuditLog
@@ -19,8 +20,6 @@ from app.tools.service import (
     reserve_receipt,
     save_receipt,
 )
-
-REVIEWERS = frozenset({"billing_lead", "admin"})
 
 
 async def decide(database, secret, reviewer, task_id: UUID, action, body):

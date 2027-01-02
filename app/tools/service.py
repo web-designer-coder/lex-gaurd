@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import time
 from dataclasses import dataclass
 from uuid import UUID, uuid4
@@ -10,13 +11,25 @@ from uuid import UUID, uuid4
 from pydantic import ValidationError
 from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError, SQLAlchemyError
+from sqlalchemy.exc import TimeoutError as DatabaseTimeout
 
 from app.refund_policies import BASELINE_VERSION, RefundRule, active_refund_rule
+from app.tools.approval_access import visible_approvals
 from app.tools.approval_models import ApprovalTask
-from app.tools.contracts import DraftRefund, GetOrder, GetRefundPolicy, SearchTickets, UpdateTicket
+from app.tools.contracts import (
+    DraftRefund,
+    GetApprovalStatus,
+    GetOrder,
+    GetRefundPolicy,
+    SearchTickets,
+    UpdateTicket,
+)
 from app.tools.models import AuditLog, Order, RefundDraft, RefundPolicy, Ticket, ToolReceipt
 from app.tools.refund_graph import start_refund
 from app.untrusted import safe_tool_text
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -31,6 +44,7 @@ TOOLS = {
     "get_order": ToolSpec(GetOrder, READERS),
     "search_tickets": ToolSpec(SearchTickets, READERS),
     "get_refund_policy": ToolSpec(GetRefundPolicy, READERS),
+    "get_approval_status": ToolSpec(GetApprovalStatus, frozenset()),
     "draft_refund": ToolSpec(DraftRefund, READERS, True),
     "update_ticket": ToolSpec(UpdateTicket, READERS, True),
 }
@@ -52,7 +66,7 @@ def catalog(user):
     return [
         {"name": name, "writes": spec.writes, "schema": spec.schema.model_json_schema()}
         for name, spec in TOOLS.items()
-        if spec.roles.intersection(user.roles)
+        if name == "get_approval_status" or spec.roles.intersection(user.roles)
     ]
 
 
@@ -117,6 +131,20 @@ async def read_tool(db, tenant, name, args):
         result.update(policy_version=rule.version, automatic_limit_paise=rule.automatic_limit_paise,
                       review_mode="all" if rule.automatic_limit_paise == 0 else "above_limit")
     return result
+
+
+async def read_approval_status(db, user, args):
+    task = await db.scalar(visible_approvals(
+        select(ApprovalTask).where(ApprovalTask.id == UUID(args.task_id)).limit(1), user,
+    ))
+    if task is None:
+        raise ToolFault("not_found", 404)
+    return {
+        "approval_task_id": str(task.id), "status": task.status,
+        "policy_version": task.policy_version,
+        "proposed_args": task.proposed_args, "edited_args": task.edited_args,
+        "draft_id": (task.result or {}).get("draft_id"),
+    }
 
 
 async def validate_refund(db, tenant_id, args):
@@ -212,6 +240,9 @@ async def execute(database, secret: str, user, name: str, raw: dict):
 
     def audit(outcome, result=None):
         task_id = result.get("approval_task_id") if result else None
+        approval_state = None
+        if task_id:
+            approval_state = result["status"] if name == "get_approval_status" else result.get("approval_state", "pending")
         return AuditLog(
             request_id=request_id,
             tenant_id=user.tenant_id,
@@ -220,7 +251,7 @@ async def execute(database, secret: str, user, name: str, raw: dict):
             args_hash=args_hash,
             outcome=outcome,
             approval_task_id=UUID(task_id) if task_id else None,
-            approval_state=result.get("approval_state", "pending") if task_id else None,
+            approval_state=approval_state,
             policy_version=result.get("policy_version", policy_version) if result else policy_version,
             latency_ms=max(0, int((time.perf_counter() - started) * 1000)),
         )
@@ -228,7 +259,7 @@ async def execute(database, secret: str, user, name: str, raw: dict):
     try:
         if not spec:
             raise ToolFault("unknown_tool", 404)
-        if not spec.roles.intersection(user.roles):
+        if name != "get_approval_status" and not spec.roles.intersection(user.roles):
             raise ToolFault("forbidden", 403)
         try:
             args = spec.schema.model_validate(raw)
@@ -250,15 +281,24 @@ async def execute(database, secret: str, user, name: str, raw: dict):
                     await save_receipt(db, user.tenant_id, args.idempotency_key, result)
                     outcome = "pending_approval" if result["status"] == "pending_approval" else "succeeded"
             else:
-                result = await read_tool(db, user.tenant_id, name, args)
+                result = (await read_approval_status(db, user, args) if name == "get_approval_status"
+                          else await read_tool(db, user.tenant_id, name, args))
                 outcome = "succeeded"
             db.add(audit(outcome, result))
         return result
     except Exception as exc:
-        outcome = exc.code if isinstance(exc, ToolFault) else "internal_error"
-        # Failed business transactions roll back before their audit is appended.
-        async with database.sessions.begin() as db:
-            db.add(audit(outcome))
         if isinstance(exc, ToolFault):
-            raise
-        raise ToolFault("internal_error", 500) from exc
+            fault = exc
+        elif isinstance(exc, (OperationalError, InterfaceError, DatabaseTimeout, OSError)) or (
+            isinstance(exc, DBAPIError) and exc.connection_invalidated
+        ):
+            fault = ToolFault("service_unavailable", 503)
+        else:
+            fault = ToolFault("internal_error", 500)
+        # Failed business transactions roll back before their audit is appended.
+        try:
+            async with database.sessions.begin() as db:
+                db.add(audit(fault.code))
+        except (SQLAlchemyError, OSError):
+            logger.warning("Could not record tool failure request_id=%s outcome=%s", request_id, fault.code)
+        raise fault from None

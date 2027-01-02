@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import current_user, get_db
 from app.db import User
+from app.tools.approval_access import visible_approvals
 from app.tools.approval_models import ApprovalTask
 from app.tools.approvals import REVIEWERS, decide
 from app.tools.contracts import AmountPaise, Arguments, Key, Reference, RefundReason
@@ -62,11 +63,8 @@ def scoped_tasks(user):
     query = (
         select(ApprovalTask, User.display_name)
         .outerjoin(User, and_(User.id == ApprovalTask.requester_id, User.tenant_id == ApprovalTask.tenant_id))
-        .where(ApprovalTask.tenant_id == user.tenant_id)
     )
-    if not REVIEWERS.intersection(user.roles):
-        query = query.where(ApprovalTask.requester_id == user.id)
-    return query
+    return visible_approvals(query, user)
 
 
 def task_view(row):

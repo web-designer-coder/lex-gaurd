@@ -7,6 +7,7 @@ from app.refund_policies import MAX_REFUND_PAISE
 Reference = Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")]
 Key = Annotated[str, Field(min_length=8, max_length=128, pattern=r"^[A-Za-z0-9_.:-]+$")]
 TicketStatus = Literal["open", "in_progress", "resolved"]
+TaskId = Annotated[str, Field(pattern=r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")]
 RefundReason = Literal["damaged", "late", "duplicate", "other"]
 SearchQuery = Annotated[str, Field(min_length=1, max_length=100)]
 ResultLimit = Annotated[int, Field(ge=1, le=50)]
@@ -28,6 +29,10 @@ class SearchTickets(Arguments):
 
 class GetRefundPolicy(Arguments):
     pass
+
+
+class GetApprovalStatus(Arguments):
+    task_id: TaskId
 
 
 class DraftRefund(Arguments):

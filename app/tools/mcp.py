@@ -5,6 +5,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.responses import JSONResponse
 
 from app.auth import current_user
@@ -16,6 +17,7 @@ from app.tools.contracts import (
     RefundReason,
     ResultLimit,
     SearchQuery,
+    TaskId,
     TicketStatus,
 )
 from app.tools.service import TOOLS, ToolFault, execute
@@ -40,6 +42,9 @@ class AuthenticatedTransport:
                 scope, receive, send
             )
             return
+        except (SQLAlchemyError, OSError):
+            await JSONResponse({"detail": "service_unavailable"}, status_code=503)(scope, receive, send)
+            return
         scope.setdefault("state", {})["tool_user"] = user
         scope["state"]["tool_parent"] = self.parent
         await self.app(scope, receive, send)
@@ -54,7 +59,7 @@ async def invoke(ctx: Context, name: str, args: dict):
                 parent.state.db, parent.state.settings.jwt_secret, state.tool_user, name, args
             )
     except ToolFault as exc:
-        raise ToolError(exc.code) from exc
+        raise ToolError(exc.code) from None
     try:
         if name == "search_tickets" and result["tickets"]:
             tickets = result["tickets"]
@@ -114,6 +119,11 @@ def build_mcp(settings):
     async def get_refund_policy(ctx: Context) -> dict:
         """Read the current workspace refund policy."""
         return await invoke(ctx, "get_refund_policy", {})
+
+    @server.tool(annotations={"readOnlyHint": True})
+    async def get_approval_status(task_id: TaskId, ctx: Context) -> dict:
+        """Read a visible refund approval task, including reviewer edits."""
+        return await invoke(ctx, "get_approval_status", {"task_id": task_id})
 
     @server.tool(annotations={"idempotentHint": True, "destructiveHint": False})
     async def draft_refund(

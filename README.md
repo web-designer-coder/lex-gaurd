@@ -22,6 +22,34 @@ An enterprise AI workspace for cited knowledge answers, business tools, refund a
 - Answer quality guardrails for cited quotes, duplicate claims and response length
 - Responsive, section-based workspace navigation
 
+## LexGuard Support connector
+
+The [free Agensi skill](https://www.agensi.io/skills/lexguard-support) connects Codex to a LexGuard deployment you operate. Look up orders, search or update tickets, read the active refund rule, submit a confirmed refund proposal, and check its approval status. LexGuard enforces workspace permissions. A separate eligible reviewer handles proposals that require review in the web app. Approval creates a draft, and the connector does not issue payments.
+
+### Set up the connector
+
+1. Follow the [Windows installation guide](skills/lexguard-support/INSTALL.md) to start LexGuard and set up a workspace account. The verified client is Codex CLI 0.148.0 on Windows.
+2. From the repository root, run `uv sync --frozen`. Check your connection using your workspace code and email. Enter your password at the local prompt.
+
+```powershell
+uv run python -m app.connector_doctor --tenant "<workspace-code>" --email "<your-email>"
+uv run python -m app.connect_codex --tenant "<workspace-code>" --email "<your-email>" --check
+```
+
+3. For Agensi delivery, add the skill to your Agensi library and configure the Agensi connection in Codex. Start Codex with the command below to add the LexGuard connection to the same session. Once Codex starts, load the skill and ask it to read the active refund rule.
+
+```powershell
+uv run python -m app.connect_codex --tenant "<workspace-code>" --email "<your-email>"
+```
+
+The [connection guide](skills/lexguard-support/CONNECT.md) covers custom endpoints and troubleshooting. Use the [sample workflow](skills/lexguard-support/WALKTHROUGH.md) to try a refund proposal, independent review, and a status check with development data.
+
+### Build and verify the package
+
+Run `python scripts/build_connector_zip.py` to build the five-file package under `.local/releases`. The package includes [SKILL.md](skills/lexguard-support/SKILL.md), the setup guides, and the [Codex configuration example](skills/lexguard-support/codex-mcp.example.toml).
+
+The packaged skill was tested in Codex with scripted model responses, real LexGuard MCP calls, and isolated development accounts. The test covered confirmation, reviewer edits and rejection, retry safety, workspace isolation, and session revocation. The Agensi install path still needs a buyer-side test.
+
 ## Technology and engineering stack
 
 ### AI and RAG
@@ -161,7 +189,7 @@ Open **Tools** to look up an order and submit a refund draft. Requests above the
 
 - FastAPI's OpenAPI documentation is available at [`/docs`](https://lexguard-t902.onrender.com/docs).
 - The MCP endpoint is `/mcp/`. It uses workspace authentication and the same tool policies as the web console.
-- The tool catalog includes `get_order`, `search_tickets`, `get_refund_policy`, `draft_refund` and `update_ticket`.
+- The tool catalog includes `get_order`, `search_tickets`, `get_refund_policy`, `get_approval_status`, `draft_refund` and `update_ticket`.
 
 ### Model routing
 
